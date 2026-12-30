@@ -81,6 +81,9 @@ func TestFormatJUnitEscapesFailureDetails(t *testing.T) {
 	if err := FormatJUnit(&buf, r); err != nil {
 		t.Fatal(err)
 	}
+	if !strings.HasSuffix(buf.String(), "</testsuite>\n") {
+		t.Error("expected exactly one LF after </testsuite>")
+	}
 	var suite struct {
 		Case struct {
 			Name    string `xml:"name,attr"`
