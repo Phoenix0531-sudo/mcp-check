@@ -45,6 +45,7 @@ Usage:
 Examples:
   mcp-check -- node dist/index.js
   mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
+  mcp-check --format junit -- node dist/index.js > mcp-check.xml
   mcp-check --lang es --quiet --url https://mcp.example.com/mcp
 
 Flags:
@@ -52,9 +53,9 @@ Flags:
 		fs.PrintDefaults()
 		fmt.Fprintf(fs.Output(), `
 Exit codes:
-  0  Pass (no critical or high findings)
-  1  Fail (one or more critical or high findings)
-  2  CLI usage error or failed to launch server
+  0  Pass (no findings at or above --fail-on)
+  1  Fail (one or more findings at or above --fail-on)
+  2  CLI usage error, failed to launch server, or failed to write report
 `)
 	}
 
@@ -68,7 +69,7 @@ Exit codes:
 	timeout := fs.Duration("timeout", 10*time.Second, "Per-request JSON-RPC timeout")
 	maxTokens := fs.Int("max-tokens", 4000, "Total estimated tool-schema token budget")
 	toolMaxTokens := fs.Int("tool-max-tokens", 800, "Per-tool estimated token warning threshold")
-	format := fs.String("format", "text", "Output format: text, json, or sarif")
+	format := fs.String("format", "text", "Output format: text, json, sarif, or junit")
 	lang := fs.String("lang", defaultLang, "Output language for text reports: en or es (env: MCP_CHECK_LANG)")
 	quiet := fs.Bool("quiet", false, "Print only findings and final pass/fail result")
 	fs.BoolVar(quiet, "q", false, "Shorthand for --quiet")
@@ -110,9 +111,9 @@ Exit codes:
 	}
 
 	switch *format {
-	case "text", "json", "sarif":
+	case "text", "json", "sarif", "junit":
 	default:
-		fmt.Fprintf(os.Stderr, "error: unsupported format %q (expected text, json, or sarif)\n", *format)
+		fmt.Fprintf(os.Stderr, "error: unsupported format %q (expected text, json, sarif, or junit)\n", *format)
 		return 2
 	}
 
@@ -162,6 +163,8 @@ Exit codes:
 		fmtErr = report.FormatJSON(os.Stdout, rep)
 	case "sarif":
 		fmtErr = report.FormatSARIF(os.Stdout, rep)
+	case "junit":
+		fmtErr = report.FormatJUnit(os.Stdout, rep)
 	}
 	if fmtErr != nil {
 		fmt.Fprintf(os.Stderr, "error writing report: %v\n", fmtErr)

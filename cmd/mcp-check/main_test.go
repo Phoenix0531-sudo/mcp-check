@@ -36,6 +36,8 @@ func TestRunCLI(t *testing.T) {
 		{"good custom proto and ignore", []string{"--protocol-version", "2025-03-26", "--ignore", "MCP012", "--fail-on", "medium", "--", mockBin, "--mode=good"}, 0},
 		{"good json", []string{"--format", "json", "--", mockBin, "--mode=good"}, 0},
 		{"good sarif", []string{"--format", "sarif", "--", mockBin, "--mode=good"}, 0},
+		{"good junit", []string{"--format", "junit", "--lang", "es", "--quiet", "--", mockBin, "--mode=good"}, 0},
+		{"buggy junit fails", []string{"--format", "junit", "--", mockBin, "--mode=buggy"}, 1},
 		{"good es quiet", []string{"--lang", "es", "--quiet", "--", mockBin, "--mode=good"}, 0},
 		{"buggy fails", []string{"--fuzz", "--", mockBin, "--mode=buggy"}, 1},
 	}

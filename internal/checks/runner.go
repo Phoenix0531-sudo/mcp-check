@@ -23,6 +23,7 @@ func Run(ctx context.Context, opts Options) (*Report, error) {
 
 	start := time.Now()
 	report := &Report{
+		FailOn:   opts.FailOn,
 		Command:  opts.Command,
 		Findings: []Finding{},
 	}
@@ -118,12 +119,8 @@ func Run(ctx context.Context, opts Options) (*Report, error) {
 		return severityRank(report.Findings[i].Severity) < severityRank(report.Findings[j].Severity)
 	})
 
-	failOn := opts.FailOn
-	if failOn == "" {
-		failOn = SeverityHigh
-	}
 	report.DurationMs = time.Since(start).Milliseconds()
-	report.Passed = !hasBlocking(report.Findings, failOn)
+	report.Passed = !hasBlocking(report.Findings, report.FailOn)
 	return report, nil
 }
 
@@ -137,9 +134,8 @@ func hasCritical(findings []Finding) bool {
 }
 
 func hasBlocking(findings []Finding, failOn Severity) bool {
-	threshold := severityRank(failOn)
 	for _, f := range findings {
-		if f.Severity != SeverityInfo && severityRank(f.Severity) <= threshold {
+		if f.Blocks(failOn) {
 			return true
 		}
 	}
